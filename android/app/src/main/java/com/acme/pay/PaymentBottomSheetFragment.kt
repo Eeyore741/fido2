@@ -2,15 +2,22 @@ package com.acme.pay
 
 import android.app.Dialog
 import android.os.Bundle
+import android.util.Log
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import android.widget.FrameLayout
+import androidx.lifecycle.lifecycleScope
 import androidx.recyclerview.widget.LinearLayoutManager
 import com.acme.pay.databinding.FragmentPaymentBottomSheetBinding
 import com.google.android.material.bottomsheet.BottomSheetBehavior
 import com.google.android.material.bottomsheet.BottomSheetDialog
 import com.google.android.material.bottomsheet.BottomSheetDialogFragment
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import java.net.HttpURLConnection
+import java.net.URL
 
 /**
  * Google Pay-style bottom sheet for payment selection.
@@ -170,7 +177,14 @@ class PaymentBottomSheetFragment : BottomSheetDialogFragment() {
             initiatePayment()
         }
         binding.passkeyButton.setOnClickListener {
-            // TODO: implement passkey payment
+            lifecycleScope.launch {
+                try {
+                    val response = withContext(Dispatchers.IO) { fetchPasskeyChallenge() }
+                    Log.d("Passkey", "registerStart response: $response")
+                } catch (e: Exception) {
+                    Log.e("Passkey", "registerStart error: ${e.message}", e)
+                }
+            }
         }
     }
 
@@ -268,6 +282,21 @@ class PaymentBottomSheetFragment : BottomSheetDialogFragment() {
         super.onDestroyView()
         biometricHelper.cancelAuthentication()
         _binding = null
+    }
+
+    private fun fetchPasskeyChallenge(): String {
+        val url = URL("https://fido2-api-392780367416.us-central1.run.app/api/passkey/registerStart")
+        val connection = url.openConnection() as HttpURLConnection
+        return try {
+            connection.requestMethod = "POST"
+            connection.setRequestProperty("Content-Type", "application/json")
+            connection.doOutput = true
+            val body = """{"username": "android_user"}"""
+            connection.outputStream.use { it.write(body.toByteArray()) }
+            connection.inputStream.bufferedReader().use { it.readText() }
+        } finally {
+            connection.disconnect()
+        }
     }
 
     companion object {
