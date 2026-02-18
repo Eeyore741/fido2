@@ -182,7 +182,14 @@ class PaymentBottomSheetFragment : BottomSheetDialogFragment() {
             initiatePayment()
         }
         binding.authenticatePasskeyButton.setOnClickListener {
-            // TODO: implement passkey authentication
+            lifecycleScope.launch {
+                try {
+                    val response = withContext(Dispatchers.IO) { fetchLoginChallenge() }
+                    Log.d("Passkey", "loginStart response: $response")
+                } catch (e: Exception) {
+                    Log.e("Passkey", "loginStart error: ${e.message}", e)
+                }
+            }
         }
         binding.passkeyButton.setOnClickListener {
             lifecycleScope.launch {
@@ -318,6 +325,23 @@ class PaymentBottomSheetFragment : BottomSheetDialogFragment() {
         super.onDestroyView()
         biometricHelper.cancelAuthentication()
         _binding = null
+    }
+
+    private fun fetchLoginChallenge(): String {
+        val url = URL("https://fido2-api-392780367416.us-central1.run.app/api/passkey/loginStart")
+        val connection = url.openConnection() as HttpURLConnection
+        return try {
+            connection.requestMethod = "POST"
+            connection.setRequestProperty("Content-Type", "application/json")
+            connection.doOutput = true
+            val body = """{"username": "android_user"}"""
+            connection.outputStream.use { it.write(body.toByteArray()) }
+            val code = connection.responseCode
+            val stream = if (code in 200..299) connection.inputStream else connection.errorStream
+            stream.bufferedReader().use { it.readText() }
+        } finally {
+            connection.disconnect()
+        }
     }
 
     private fun finishPasskeyRegistration(signedResponse: String): String {
