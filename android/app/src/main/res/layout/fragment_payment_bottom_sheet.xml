@@ -173,6 +173,22 @@
             app:iconGravity="textStart"
             app:iconPadding="8dp" />
 
+        <!-- Pay with passkey button -->
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/passkeyButton"
+            style="@style/Widget.AcmePay.Button.Pay"
+            android:layout_width="match_parent"
+            android:layout_height="56dp"
+            android:layout_marginHorizontal="24dp"
+            android:layout_marginTop="12dp"
+            android:text="Pay with passkey"
+            android:textColor="@color/gpay_on_primary"
+            app:backgroundTint="@color/passkey_amber"
+            app:icon="@drawable/ic_key"
+            app:iconTint="@color/gpay_on_primary"
+            app:iconGravity="textStart"
+            app:iconPadding="8dp" />
+
         <!-- Powered by -->
         <TextView
             android:layout_width="wrap_content"
