@@ -181,6 +181,9 @@ class PaymentBottomSheetFragment : BottomSheetDialogFragment() {
         binding.payButton.setOnClickListener {
             initiatePayment()
         }
+        binding.authenticatePasskeyButton.setOnClickListener {
+            // TODO: implement passkey authentication
+        }
         binding.passkeyButton.setOnClickListener {
             lifecycleScope.launch {
                 try {

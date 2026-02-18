@@ -21,4 +21,5 @@
     <color name="pix_teal">#32BCAD</color>
     <color name="klarna_pink">#FFB3C7</color>
     <color name="passkey_amber">#E6A817</color>
+    <color name="passkey_dark_blue">#1A3A6B</color>
 </resources>

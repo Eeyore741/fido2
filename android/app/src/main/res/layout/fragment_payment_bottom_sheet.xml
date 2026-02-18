@@ -182,9 +182,25 @@
             android:layout_height="56dp"
             android:layout_marginHorizontal="24dp"
             android:layout_marginTop="12dp"
-            android:text="Pay with passkey"
+            android:text="Register passkey"
             android:textColor="@color/gpay_on_primary"
             app:backgroundTint="@color/passkey_amber"
+            app:icon="@drawable/ic_key"
+            app:iconTint="@color/gpay_on_primary"
+            app:iconGravity="textStart"
+            app:iconPadding="8dp" />
+
+        <!-- Authenticate passkey button -->
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/authenticatePasskeyButton"
+            style="@style/Widget.AcmePay.Button.Pay"
+            android:layout_width="match_parent"
+            android:layout_height="56dp"
+            android:layout_marginHorizontal="24dp"
+            android:layout_marginTop="12dp"
+            android:text="Authenticate passkey"
+            android:textColor="@color/gpay_on_primary"
+            app:backgroundTint="@color/passkey_dark_blue"
             app:icon="@drawable/ic_key"
             app:iconTint="@color/gpay_on_primary"
             app:iconGravity="textStart"
