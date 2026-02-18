@@ -7,6 +7,7 @@ import (
 	"log"
 	"net/http"
 	"os"
+	"strings"
 	"sync"
 
 	"github.com/go-webauthn/webauthn/webauthn"
@@ -68,6 +69,13 @@ func initializeWebAuthn() error {
 		origins = append(origins, "http://localhost:8080")
 	}
 
+	// Support additional origins via EXTRA_ORIGINS env var (comma-separated)
+	if extra := os.Getenv("EXTRA_ORIGINS"); extra != "" {
+		for _, o := range strings.Split(extra, ",") {
+			origins = append(origins, strings.TrimSpace(o))
+		}
+	}
+
 	fmt.Printf("WebAuthn Config - RP ID: %s, Origins: %v\n", rpID, origins)
 
 	webauthnInstance, err = webauthn.New(&webauthn.Config{
@@ -124,8 +132,9 @@ func finishRegistration(w http.ResponseWriter, r *http.Request) {
 
 	credential, err := webauthnInstance.FinishRegistration(user, *data.(*webauthn.SessionData), r)
 	if err != nil {
+		log.Printf("FinishRegistration error: %v", err)
 		w.WriteHeader(http.StatusInternalServerError)
-		w.Write([]byte("Failed to finish registration."))
+		w.Write([]byte("Failed to finish registration: " + err.Error()))
 		return
 	}
 
