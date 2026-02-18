@@ -169,6 +169,7 @@
             android:layout_marginHorizontal="24dp"
             android:layout_marginTop="24dp"
             android:text="Pay with Pix"
+            android:visibility="gone"
             app:icon="@drawable/ic_fingerprint"
             app:iconGravity="textStart"
             app:iconPadding="8dp" />
