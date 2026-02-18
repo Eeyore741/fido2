@@ -1,0 +1,12 @@
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "com.acme.pay",
+      "sha256_cert_fingerprints": [
+        "7F:25:9F:F4:06:FF:2A:3D:53:25:78:1A:17:49:0C:84:B9:92:C4:C8:83:77:6E:1E:17:01:AA:55:ED:93:21:AD"
+      ]
+    }
+  }
+]
