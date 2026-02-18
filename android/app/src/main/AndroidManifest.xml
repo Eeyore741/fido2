@@ -26,8 +26,7 @@
             android:excludeFromRecents="true"
             android:noHistory="true"
             android:configChanges="orientation|screenSize|keyboardHidden"
-            android:showOnLockScreen="true"
-            android:turnScreenOn="true">
+            android:showOnLockScreen="true">
 
             <!-- Deep link from web -->
             <intent-filter android:autoVerify="true">
@@ -73,7 +72,7 @@
             android:name=".LauncherAlias"
             android:targetActivity=".PaymentActivity"
             android:exported="true"
-            android:enabled="false">
+            android:enabled="true">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
