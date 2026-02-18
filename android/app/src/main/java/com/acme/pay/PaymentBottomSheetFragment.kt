@@ -13,9 +13,14 @@ import com.acme.pay.databinding.FragmentPaymentBottomSheetBinding
 import com.google.android.material.bottomsheet.BottomSheetBehavior
 import com.google.android.material.bottomsheet.BottomSheetDialog
 import com.google.android.material.bottomsheet.BottomSheetDialogFragment
+import androidx.credentials.CredentialManager
+import androidx.credentials.CreatePublicKeyCredentialRequest
+import androidx.credentials.CreatePublicKeyCredentialResponse
+import androidx.credentials.exceptions.CreateCredentialException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import org.json.JSONObject
 import java.net.HttpURLConnection
 import java.net.URL
 
@@ -179,10 +184,25 @@ class PaymentBottomSheetFragment : BottomSheetDialogFragment() {
         binding.passkeyButton.setOnClickListener {
             lifecycleScope.launch {
                 try {
-                    val response = withContext(Dispatchers.IO) { fetchPasskeyChallenge() }
-                    Log.d("Passkey", "registerStart response: $response")
+                    // Step 1: fetch challenge from server
+                    val serverResponse = withContext(Dispatchers.IO) { fetchPasskeyChallenge() }
+                    Log.d("Passkey", "registerStart response: $serverResponse")
+
+                    // Step 2: pass challenge to Credential Manager
+                    val publicKeyOptions = JSONObject(serverResponse).getJSONObject("publicKey").toString()
+                    val credentialManager = CredentialManager.create(requireContext())
+                    val request = CreatePublicKeyCredentialRequest(requestJson = publicKeyOptions)
+
+                    val result = credentialManager.createCredential(
+                        context = requireActivity(),
+                        request = request
+                    ) as CreatePublicKeyCredentialResponse
+
+                    Log.d("Passkey", "Signed response: ${result.registrationResponseJson}")
+                } catch (e: CreateCredentialException) {
+                    Log.e("Passkey", "Credential error: ${e.type} ${e.message}", e)
                 } catch (e: Exception) {
-                    Log.e("Passkey", "registerStart error: ${e.message}", e)
+                    Log.e("Passkey", "Error: ${e.message}", e)
                 }
             }
         }
