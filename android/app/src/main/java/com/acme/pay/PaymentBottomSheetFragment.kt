@@ -16,7 +16,11 @@ import com.google.android.material.bottomsheet.BottomSheetDialogFragment
 import androidx.credentials.CredentialManager
 import androidx.credentials.CreatePublicKeyCredentialRequest
 import androidx.credentials.CreatePublicKeyCredentialResponse
+import androidx.credentials.GetCredentialRequest
+import androidx.credentials.GetPublicKeyCredentialOption
+import androidx.credentials.PublicKeyCredential
 import androidx.credentials.exceptions.CreateCredentialException
+import androidx.credentials.exceptions.GetCredentialException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -184,10 +188,26 @@ class PaymentBottomSheetFragment : BottomSheetDialogFragment() {
         binding.authenticatePasskeyButton.setOnClickListener {
             lifecycleScope.launch {
                 try {
-                    val response = withContext(Dispatchers.IO) { fetchLoginChallenge() }
-                    Log.d("Passkey", "loginStart response: $response")
+                    // Step 1: fetch login challenge from server
+                    val serverResponse = withContext(Dispatchers.IO) { fetchLoginChallenge() }
+                    Log.d("Passkey", "loginStart response: $serverResponse")
+
+                    // Step 2: pass challenge to Credential Manager for signing
+                    val publicKeyOptions = JSONObject(serverResponse).getJSONObject("publicKey").toString()
+                    val credentialManager = CredentialManager.create(requireContext())
+                    val option = GetPublicKeyCredentialOption(requestJson = publicKeyOptions)
+                    val request = GetCredentialRequest(listOf(option))
+
+                    val result = credentialManager.getCredential(
+                        context = requireActivity(),
+                        request = request
+                    )
+                    val credential = result.credential as PublicKeyCredential
+                    Log.d("Passkey", "Signed response: ${credential.authenticationResponseJson}")
+                } catch (e: GetCredentialException) {
+                    Log.e("Passkey", "Credential error: ${e.type} ${e.message}", e)
                 } catch (e: Exception) {
-                    Log.e("Passkey", "loginStart error: ${e.message}", e)
+                    Log.e("Passkey", "Error: ${e.message}", e)
                 }
             }
         }
