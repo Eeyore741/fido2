@@ -204,6 +204,12 @@ class PaymentBottomSheetFragment : BottomSheetDialogFragment() {
                     )
                     val credential = result.credential as PublicKeyCredential
                     Log.d("Passkey", "Signed response: ${credential.authenticationResponseJson}")
+
+                    // Step 3: send signed response to server
+                    val finishResponse = withContext(Dispatchers.IO) {
+                        finishPasskeyAuthentication(credential.authenticationResponseJson)
+                    }
+                    Log.d("Passkey", "loginFinish response: $finishResponse")
                 } catch (e: GetCredentialException) {
                     Log.e("Passkey", "Credential error: ${e.type} ${e.message}", e)
                 } catch (e: Exception) {
@@ -345,6 +351,24 @@ class PaymentBottomSheetFragment : BottomSheetDialogFragment() {
         super.onDestroyView()
         biometricHelper.cancelAuthentication()
         _binding = null
+    }
+
+    private fun finishPasskeyAuthentication(signedResponse: String): String {
+        val url = URL("https://fido2-api-392780367416.us-central1.run.app/api/passkey/loginFinish?username=android_user")
+        val connection = url.openConnection() as HttpURLConnection
+        return try {
+            connection.requestMethod = "POST"
+            connection.setRequestProperty("Content-Type", "application/json")
+            connection.doOutput = true
+            connection.outputStream.use { it.write(signedResponse.toByteArray()) }
+            val code = connection.responseCode
+            val stream = if (code in 200..299) connection.inputStream else connection.errorStream
+            val body = stream.bufferedReader().use { it.readText() }
+            Log.d("Passkey", "loginFinish HTTP $code: $body")
+            body
+        } finally {
+            connection.disconnect()
+        }
     }
 
     private fun fetchLoginChallenge(): String {
