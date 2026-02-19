@@ -190,13 +190,17 @@ class PaymentBottomSheetFragment : BottomSheetDialogFragment() {
             lifecycleScope.launch {
                 try {
                     // Step 1: fetch login challenge from server
-                    val serverResponse = withContext(Dispatchers.IO) { fetchLoginChallenge() }
+                    val (startCode, serverResponse) = withContext(Dispatchers.IO) { fetchLoginChallenge() }
                     Log.d("Passkey", "loginStart response: $serverResponse")
+                    val publicKey = JSONObject(serverResponse).getJSONObject("publicKey")
+                    val challenge = publicKey.getString("challenge")
+                    val rpId = publicKey.getString("rpId")
+                    val allowCredentials = publicKey.getJSONArray("allowCredentials")
+                    val credentialId = allowCredentials.getJSONObject(0).getString("id")
 
                     // Step 2: pass challenge to Credential Manager for signing
-                    val publicKeyOptions = JSONObject(serverResponse).getJSONObject("publicKey").toString()
                     val credentialManager = CredentialManager.create(requireContext())
-                    val option = GetPublicKeyCredentialOption(requestJson = publicKeyOptions)
+                    val option = GetPublicKeyCredentialOption(requestJson = publicKey.toString())
                     val request = GetCredentialRequest(listOf(option))
 
                     val result = credentialManager.getCredential(
@@ -206,11 +210,44 @@ class PaymentBottomSheetFragment : BottomSheetDialogFragment() {
                     val credential = result.credential as PublicKeyCredential
                     Log.d("Passkey", "Signed response: ${credential.authenticationResponseJson}")
 
+                    val authJson = JSONObject(credential.authenticationResponseJson)
+                    val signedCredentialId = authJson.getString("id")
+                    val authenticatorAttachment = authJson.optString("authenticatorAttachment", "platform")
+
                     // Step 3: send signed response to server
-                    val finishResponse = withContext(Dispatchers.IO) {
+                    val (finishCode, finishResponse) = withContext(Dispatchers.IO) {
                         finishPasskeyAuthentication(credential.authenticationResponseJson)
                     }
                     Log.d("Passkey", "loginFinish response: $finishResponse")
+
+                    val summary = buildString {
+                        appendLine("── Step 1: App → Server ──")
+                        appendLine("POST /api/passkey/loginStart")
+                        appendLine("Sent: {username: \"android_user\"}")
+                        appendLine()
+                        appendLine("── Step 2: Server → App ── $startCode")
+                        appendLine("RP ID: $rpId")
+                        appendLine("Challenge: ${challenge.take(20)}...")
+                        appendLine("Credential ID: ${credentialId.take(20)}...")
+                        appendLine()
+                        appendLine("── Step 3: App → ACM ──")
+                        appendLine("Passed challenge + credential IDs")
+                        appendLine("ACM matched passkey, prompted biometric")
+                        appendLine()
+                        appendLine("── Step 4: ACM → App ──")
+                        appendLine("Signed credential ID: ${signedCredentialId.take(20)}...")
+                        appendLine("Attachment: $authenticatorAttachment")
+                        appendLine("Signed challenge with private key")
+                        appendLine()
+                        appendLine("── Step 5: App → Server ──")
+                        appendLine("POST /api/passkey/loginFinish")
+                        appendLine("Sent: signed authentication response")
+                        appendLine()
+                        appendLine("── Step 6: Server → App ── $finishCode")
+                        append(JSONObject(finishResponse).getString("status"))
+                    }
+
+                    showSummaryDialog("Authentication Flow", summary)
                 } catch (e: GetCredentialException) {
                     Log.e("Passkey", "Credential error: ${e.type} ${e.message}", e)
                 } catch (e: Exception) {
@@ -391,7 +428,7 @@ class PaymentBottomSheetFragment : BottomSheetDialogFragment() {
             .show()
     }
 
-    private fun finishPasskeyAuthentication(signedResponse: String): String {
+    private fun finishPasskeyAuthentication(signedResponse: String): Pair<Int, String> {
         val url = URL("https://fido2-api-392780367416.us-central1.run.app/api/passkey/loginFinish?username=android_user")
         val connection = url.openConnection() as HttpURLConnection
         return try {
@@ -403,13 +440,13 @@ class PaymentBottomSheetFragment : BottomSheetDialogFragment() {
             val stream = if (code in 200..299) connection.inputStream else connection.errorStream
             val body = stream.bufferedReader().use { it.readText() }
             Log.d("Passkey", "loginFinish HTTP $code: $body")
-            body
+            Pair(code, body)
         } finally {
             connection.disconnect()
         }
     }
 
-    private fun fetchLoginChallenge(): String {
+    private fun fetchLoginChallenge(): Pair<Int, String> {
         val url = URL("https://fido2-api-392780367416.us-central1.run.app/api/passkey/loginStart")
         val connection = url.openConnection() as HttpURLConnection
         return try {
@@ -420,7 +457,7 @@ class PaymentBottomSheetFragment : BottomSheetDialogFragment() {
             connection.outputStream.use { it.write(body.toByteArray()) }
             val code = connection.responseCode
             val stream = if (code in 200..299) connection.inputStream else connection.errorStream
-            stream.bufferedReader().use { it.readText() }
+            Pair(code, stream.bufferedReader().use { it.readText() })
         } finally {
             connection.disconnect()
         }
